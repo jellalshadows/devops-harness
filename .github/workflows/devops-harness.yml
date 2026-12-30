@@ -68,13 +68,18 @@ jobs:
       - name: Liberar disco
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo fallocate -l 16G /swapfile-harness
+          sudo chmod 600 /swapfile-harness
+          sudo mkswap /swapfile-harness
+          sudo swapon /swapfile-harness
           df -h
+          free -h
       - name: Tests TUI consola de operaciones
         env:
           CARGO_INCREMENTAL: "0"
-          CARGO_BUILD_JOBS: "2"
+          CARGO_BUILD_JOBS: "1"
         working-directory: codex/codex-rs
-        run: cargo test -p codex-tui --lib --profile ci-test --config 'profile.ci-test.debug=0' devops_console
+        run: cargo test -p codex-tui --lib --profile ci-test --config 'profile.ci-test.debug=0' --config 'profile.ci-test.codegen-units=16' devops_console
       - name: Tests Python del harness
         if: always()
         working-directory: overlay
