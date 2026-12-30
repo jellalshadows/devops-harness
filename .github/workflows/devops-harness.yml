@@ -47,6 +47,11 @@ jobs:
               cp "$f" "../codex/$f"
             done
           echo "Overlay aplicado sobre $CODEX_UPSTREAM_SHA"
+      - name: Script Dev Drive en raíz
+        shell: bash
+        run: |
+          mkdir -p .github/scripts
+          cp overlay/.github/scripts/setup-dev-drive.ps1 .github/scripts/
       - uses: ./codex/.github/actions/setup-ci
       - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
       - name: Caché de cargo
@@ -94,6 +99,11 @@ jobs:
               cp "$f" "../codex/$f"
             done
           echo "Overlay aplicado sobre $CODEX_UPSTREAM_SHA"
+      - name: Script Dev Drive en raíz
+        shell: bash
+        run: |
+          mkdir -p .github/scripts
+          cp overlay/.github/scripts/setup-dev-drive.ps1 .github/scripts/
       - uses: ./codex/.github/actions/setup-ci
       - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
         with:
