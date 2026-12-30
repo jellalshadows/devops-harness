@@ -55,8 +55,9 @@ jobs:
       - name: Dependencias del sistema
         run: sudo apt-get update && sudo apt-get install -y libssl-dev pkg-config
       - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
-      - name: Caché de cargo
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+      - name: Caché de cargo (restore)
+        id: cache-linux
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
         with:
           path: |
             ~/.cargo/registry
@@ -71,11 +72,22 @@ jobs:
       - name: Tests TUI consola de operaciones
         env:
           CARGO_INCREMENTAL: "0"
+          CARGO_BUILD_JOBS: "2"
         working-directory: codex/codex-rs
-        run: cargo test -p codex-tui --lib --profile ci-test devops_console
+        run: cargo test -p codex-tui --lib --profile ci-test --config 'profile.ci-test.debug=0' devops_console
       - name: Tests Python del harness
+        if: always()
         working-directory: overlay
         run: python3 -m unittest discover -s devops-harness/tests -v
+      - name: Caché de cargo (save)
+        if: always() && steps.cache-linux.outputs.cache-hit != 'true'
+        uses: actions/cache/save@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            codex/codex-rs/target
+          key: devops-linux-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
 
   build-windows:
     name: Build Windows x64
@@ -118,8 +130,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
         with:
           targets: x86_64-pc-windows-msvc
-      - name: Caché de cargo
-        uses: actions/cache@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+      - name: Caché de cargo (restore)
+        id: cache-windows
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
         with:
           path: |
             C:\c\registry
@@ -145,6 +158,10 @@ jobs:
           target: x86_64-pc-windows-msvc
       - name: Build binarios
         shell: bash
+        env:
+          CARGO_BUILD_JOBS: "2"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+          CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO: "off"
         working-directory: codex/codex-rs
         run: |
           export STABLE_GIT_COMMIT="$CODEX_UPSTREAM_SHA"
@@ -160,3 +177,12 @@ jobs:
             codex/codex-rs/target/x86_64-pc-windows-msvc/release/codex-code-mode-host.exe
             codex/codex-rs/target/x86_64-pc-windows-msvc/release/codex-windows-sandbox-setup.exe
           if-no-files-found: error
+      - name: Caché de cargo (save)
+        if: always() && steps.cache-windows.outputs.cache-hit != 'true'
+        uses: actions/cache/save@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        with:
+          path: |
+            C:\c\registry
+            C:\c\git
+            codex/codex-rs/target
+          key: devops-windows-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
