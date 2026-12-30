@@ -1,9 +1,10 @@
 # Configure a fast drive for Windows CI jobs.
 #
 # GitHub-hosted Windows runners do not always expose a secondary D: volume. When
-# they do not, create a Dev Drive VHD. CI depends on this path for its
-# build directories where CI spends significant time doing I/O, so fail the
-# job if no real Dev Drive is available.
+# they do not, create a Dev Drive VHD. Dev Drive is only an I/O optimization:
+# if the runner does not support it (for example Format-Volume without the
+# -DevDrive parameter), warn and fall back to a regular drive instead of
+# failing the build. (devops-harness overlay change)
 
 function Test-DevDrive {
     param([string]$Drive)
@@ -56,7 +57,14 @@ if ((Test-Path "D:\") -and (Test-DevDrive "D:")) {
 
         Write-Output "Using Dev Drive at $Drive"
     } catch {
-        throw "Failed to create Dev Drive: $($_.Exception.Message)"
+        Write-Warning "Dev Drive not available on this runner: $($_.Exception.Message)"
+        Write-Warning "Continuing without Dev Drive; build directories use a regular drive."
+        if (Test-Path "D:\") {
+            $Drive = "D:"
+        } else {
+            $Drive = "C:"
+        }
+        Write-Output "Using regular drive at $Drive (no Dev Drive)"
     }
 }
 
