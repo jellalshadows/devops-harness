@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Gestor de herramientas del harness DevOps.
+
+Instala binarios oficiales en carpeta propia, verifica hash, actualiza con
+backup previo, prueba de humo y rollback automatico si algo falla.
+Sin admin, sin tocar el PATH global. Solo stdlib.
+"""
+import argparse, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+MANIFEST = ROOT / "manifest.json"
+
+def home() -> Path:
+    return Path(os.environ.get("DEVOPS_HARNESS_HOME", Path.home() / ".codex-harness"))
+
+def load_manifest() -> dict:
+    return json.loads(MANIFEST.read_text(encoding="utf-8"))
+
+def selection_path() -> Path:
+    return home() / "selection.json"
+
+def load_selection(manifest: dict) -> dict:
+    defaults = {c["name"]: bool(c.get("default", True)) for c in manifest["components"]}
+    p = selection_path()
+    if p.exists():
+        defaults.update(json.loads(p.read_text(encoding="utf-8")))
+    return defaults
+
+def save_selection(sel: dict) -> None:
+    selection_path().parent.mkdir(parents=True, exist_ok=True)
+    selection_path().write_text(json.dumps(sel, indent=2) + "\n", encoding="utf-8")
+
+def platform_key() -> str:
+    system = platform.system().lower()
+    machine = platform.machine().lower()
+    arch = "amd64" if machine in ("x86_64", "amd64") else machine
+    return f"{system}-{arch}"
+
+def sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def is_major_bump(old: str, new: str) -> bool:
+    def major(v):
+        v = v.lstrip("v").split("-")[0].split(".")
+        return int(v[0]) if v and v[0].isdigit() else 0
+    return major(new) > major(old)
+
+def extract(archive: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    if archive.suffixes[-2:] == [".tar", ".gz"] or archive.name.endswith(".tgz"):
+        with tarfile.open(archive) as tf:
+            tf.extractall(dest, filter="data")
+    elif archive.suffix == ".zip":
+        with zipfile.ZipFile(archive) as zf:
+            zf.extractall(dest)
+    else:  # binario suelto
+        target = dest / archive.name
+        shutil.copy2(archive, target)
+
+def find_binary(dest: Path, binary: str) -> Path | None:
+    for p in dest.rglob(binary):
+        if p.is_file():
+            return p
+    return None
+
+def smoke(binary_path: Path, args: list) -> bool:
+    try:
+        r = subprocess.run([str(binary_path), *args], capture_output=True, text=True, timeout=30)
+        return r.returncode == 0
+    except Exception:
+        return False
+
+def install_component(comp: dict, version: str | None = None, url: str | None = None,
+                      expected_sha: str | None = None, yes: bool = False) -> dict:
+    """Instala o actualiza un componente. Devuelve resultado con evidencia."""
+    key = platform_key()
+    asset = comp["assets"].get(key)
+    if not asset:
+        return {"name": comp["name"], "ok": False, "error": f"sin asset para {key}"}
+    version = version or comp["version"]
+    url = url or asset["url"].replace("{version}", version).replace("{version_nov}", version.lstrip("v"))
+    expected_sha = expected_sha if expected_sha is not None else asset.get("sha256", {}).get(version)
+    binary = asset["binary"]
+    dest = home() / "tools" / comp["name"] / version
+    current_link = home() / "tools" / comp["name"] / "current.json"
+    previous = None
+    if current_link.exists():
+        previous = json.loads(current_link.read_text(encoding="utf-8"))
+
+    if previous and is_major_bump(previous["version"], version) and not yes:
+        return {"name": comp["name"], "ok": False, "breaking": True,
+                "error": f"salto mayor {previous['version']} -> {version}: puede romper, requiere --yes"}
+
+    backup = None
+    if previous:
+        backup = home() / "backups" / comp["name"] / previous["version"]
+        if not backup.exists():
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copytree(home() / "tools" / comp["name"] / previous["version"], backup)
+        # backup de memoria/config si existe
+        for extra in ("engram.db", "selection.json"):
+            src = home() / extra
+            if src.exists():
+                shutil.copy2(src, home() / "backups" / f"{extra}.bak")
+
+    with tempfile.TemporaryDirectory() as td:
+        archive = Path(td) / Path(url.split("?")[0]).name
+        if url.startswith("file://"):
+            shutil.copy2(url[7:], archive)
+        else:
+            urllib.request.urlretrieve(url, archive)
+        digest = sha256(archive)
+        if expected_sha and digest != expected_sha:
+            return {"name": comp["name"], "ok": False,
+                    "error": f"hash no cuadra: {digest} != {expected_sha}"}
+        if dest.exists():
+            shutil.rmtree(dest)
+        extract(archive, dest)
+
+    bin_path = find_binary(dest, binary)
+    if not bin_path:
+        return rollback(comp, previous, backup, f"binario {binary} no encontrado en el paquete")
+    bin_path.chmod(0o755)
+    if not smoke(bin_path, comp.get("smoke", ["--version"])):
+        return rollback(comp, previous, backup, "prueba de humo fallida")
+
+    current_link.parent.mkdir(parents=True, exist_ok=True)
+    current_link.write_text(json.dumps(
+        {"version": version, "binary": str(bin_path), "sha256": digest}, indent=2) + "\n",
+        encoding="utf-8")
+    return {"name": comp["name"], "ok": True, "version": version,
+            "binary": str(bin_path), "sha256": digest,
+            "hash_verified": bool(expected_sha), "backup": str(backup) if backup else None}
+
+def rollback(comp: dict, previous: dict | None, backup: Path | None, reason: str) -> dict:
+    if previous and backup and backup.exists():
+        dest = home() / "tools" / comp["name"] / previous["version"]
+        if dest.exists():
+            shutil.rmtree(dest)
+        shutil.copytree(backup, dest)
+        link = home() / "tools" / comp["name"] / "current.json"
+        link.write_text(json.dumps(previous, indent=2) + "\n", encoding="utf-8")
+        return {"name": comp["name"], "ok": False, "rolled_back": True,
+                "version": previous["version"], "error": reason}
+    return {"name": comp["name"], "ok": False, "rolled_back": False, "error": reason}
+
+def doctor(manifest: dict, sel: dict) -> list:
+    rows = []
+    for comp in manifest["components"]:
+        link = home() / "tools" / comp["name"] / "current.json"
+        installed = json.loads(link.read_text(encoding="utf-8"))["version"] if link.exists() else None
+        rows.append({"name": comp["name"], "selected": sel.get(comp["name"], False),
+                     "pinned": comp["version"], "installed": installed,
+                     "ok": installed == comp["version"]})
+    return rows
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description="Gestor de herramientas DevOps")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("list")
+    sub.add_parser("doctor")
+    p = sub.add_parser("install"); p.add_argument("names", nargs="*"); p.add_argument("--yes", action="store_true")
+    p = sub.add_parser("select"); p.add_argument("name"); p.add_argument("state", choices=["on", "off"])
+    args = ap.parse_args()
+    manifest = load_manifest()
+    sel = load_selection(manifest)
+    if args.cmd == "list":
+        for c in manifest["components"]:
+            print(f"{'[x]' if sel[c['name']] else '[ ]'} {c['name']} {c['version']} - {c['description']}")
+        return 0
+    if args.cmd == "doctor":
+        bad = 0
+        for r in doctor(manifest, sel):
+            mark = "OK " if r["ok"] else ("-- " if not r["selected"] else "FALTA")
+            print(f"{mark} {r['name']}: instalado={r['installed']} fijado={r['pinned']}")
+            bad += 0 if (r["ok"] or not r["selected"]) else 1
+        return 1 if bad else 0
+    if args.cmd == "select":
+        sel[args.name] = args.state == "on"
+        save_selection(sel)
+        print(f"{args.name}: {'on' if sel[args.name] else 'off'}")
+        return 0
+    if args.cmd == "install":
+        names = args.names or [c["name"] for c in manifest["components"] if sel[c["name"]]]
+        rc = 0
+        for comp in manifest["components"]:
+            if comp["name"] in names:
+                res = install_component(comp, yes=args.yes)
+                print(json.dumps(res, ensure_ascii=False))
+                rc = rc or (0 if res["ok"] else 1)
+        return rc
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

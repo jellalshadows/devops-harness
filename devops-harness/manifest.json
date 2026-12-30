@@ -1,0 +1,273 @@
+{
+  "components": [
+    {
+      "name": "engram",
+      "version": "v3.9.0",
+      "description": "Memoria global unica",
+      "default": true,
+      "smoke": [
+        "--help"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/Gentleman-Programming/engram/releases/download/{version}/engram_{version_nov}_linux_amd64.tar.gz",
+          "binary": "engram",
+          "sha256": {
+            "v3.9.0": "aaea383d0c99e7c134718c79326c748891672d1387b6e42c1e429ed00aa3eb98"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/Gentleman-Programming/engram/releases/download/{version}/engram_{version_nov}_windows_amd64.zip",
+          "binary": "engram.exe",
+          "sha256": {
+            "v3.9.0": "0501c0cb652da3db99ce29ca4064651641e1b8e58473f7aaab95bdf1bcad9765"
+          }
+        }
+      }
+    },
+    {
+      "name": "gentle-ai",
+      "version": "v5.4.0",
+      "description": "Flujo ODD y skills (sin binario Windows oficial aun)",
+      "default": true,
+      "smoke": [
+        "--help"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/Gentleman-Programming/gentle-ai/releases/download/{version}/gentle-ai_{version_nov}_linux_amd64.tar.gz",
+          "binary": "gentle-ai",
+          "sha256": {
+            "v5.4.0": "9130fcb2cc74e7b1e837edcbfe5f02783b2a3491641953765cb2e3a3e6f827b9"
+          }
+        }
+      }
+    },
+    {
+      "name": "helm",
+      "version": "v4.3.3",
+      "description": "Charts Helm",
+      "default": true,
+      "smoke": [
+        "version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://get.helm.sh/helm-{version}-linux-amd64.tar.gz",
+          "binary": "helm",
+          "sha256": {
+            "v4.3.3": "6cdf79e68da335e67f615c89c9ff090ff4733dbfef5ee8fd5f93ffbdd7460656"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://get.helm.sh/helm-{version}-windows-amd64.zip",
+          "binary": "helm.exe",
+          "sha256": {
+            "v4.3.3": "ba71dfd72058f833fdbda342c8679afe934e5685b453c8adb5eea32ed56b8d18"
+          }
+        }
+      }
+    },
+    {
+      "name": "kubectl",
+      "version": "v1.38.0",
+      "description": "Kubernetes CLI",
+      "default": true,
+      "smoke": [
+        "version",
+        "--client"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://dl.k8s.io/release/{version}/bin/linux/amd64/kubectl",
+          "binary": "kubectl",
+          "sha256": {
+            "v1.38.0": "1926169e7cc6b4db41157ea544fb523ef2bf610602d2685839e5628fea9c6cdd"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://dl.k8s.io/release/{version}/bin/windows/amd64/kubectl.exe",
+          "binary": "kubectl.exe",
+          "sha256": {
+            "v1.38.0": "c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fbd63"
+          }
+        }
+      }
+    },
+    {
+      "name": "terraform",
+      "version": "1.17.3",
+      "description": "Terraform",
+      "default": true,
+      "smoke": [
+        "version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_linux_amd64.zip",
+          "binary": "terraform",
+          "sha256": {
+            "1.17.3": "c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_windows_amd64.zip",
+          "binary": "terraform.exe",
+          "sha256": {
+            "1.17.3": "21755094fca331f6e29c07f8cb43fbf2827416ed35798eea32fcf6dade10b1b9"
+          }
+        }
+      }
+    },
+    {
+      "name": "terraform-mcp",
+      "version": "1.4.1",
+      "description": "MCP oficial Terraform, solo registry",
+      "default": true,
+      "smoke": [
+        "--help"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_linux_amd64.zip",
+          "binary": "terraform-mcp-server",
+          "sha256": {
+            "1.4.1": "8b2526451162e16d803ab014f7070f0f412962cdffffdcf446e70a846362481b"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_windows_amd64.zip",
+          "binary": "terraform-mcp-server.exe",
+          "sha256": {
+            "1.4.1": "1783262cd00ed02b8c3e660ce247362ed2399901704e75103981e6efb37077c1"
+          }
+        }
+      }
+    },
+    {
+      "name": "gh",
+      "version": "v2.108.0",
+      "description": "GitHub CLI para PRs",
+      "default": true,
+      "smoke": [
+        "--version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/cli/cli/releases/download/{version}/gh_{version_nov}_linux_amd64.tar.gz",
+          "binary": "gh",
+          "sha256": {
+            "v2.108.0": "09e70fd99387e52be0194131aafbac111d3404970ccc0a936f77654bba5f691e"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/cli/cli/releases/download/{version}/gh_{version_nov}_windows_amd64.zip",
+          "binary": "gh.exe",
+          "sha256": {
+            "v2.108.0": "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7"
+          }
+        }
+      }
+    },
+    {
+      "name": "kubeconform",
+      "version": "v0.8.0",
+      "description": "Validacion de manifiestos",
+      "default": true,
+      "smoke": [
+        "-v"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/yannh/kubeconform/releases/download/{version}/kubeconform-linux-amd64.tar.gz",
+          "binary": "kubeconform",
+          "sha256": {
+            "v0.8.0": "9bc2bffbf71f261128533edaf912153948b7ff238f9a531ae6d34466ec287883"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/yannh/kubeconform/releases/download/{version}/kubeconform-windows-amd64.zip",
+          "binary": "kubeconform.exe",
+          "sha256": {
+            "v0.8.0": "e3f56102bcf4f50b034a567e2482a1c5330799983ddd655952310211aef73d93"
+          }
+        }
+      }
+    },
+    {
+      "name": "actionlint",
+      "version": "v1.7.12",
+      "description": "Lint de workflows",
+      "default": true,
+      "smoke": [
+        "--version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/rhysd/actionlint/releases/download/{version}/actionlint_{version_nov}_linux_amd64.tar.gz",
+          "binary": "actionlint",
+          "sha256": {
+            "v1.7.12": "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/rhysd/actionlint/releases/download/{version}/actionlint_{version_nov}_windows_amd64.zip",
+          "binary": "actionlint.exe",
+          "sha256": {
+            "v1.7.12": "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
+          }
+        }
+      }
+    },
+    {
+      "name": "gitleaks",
+      "version": "v8.30.1",
+      "description": "Escaneo de secretos",
+      "default": true,
+      "smoke": [
+        "version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/{version}/gitleaks_{version_nov}_linux_x64.tar.gz",
+          "binary": "gitleaks",
+          "sha256": {
+            "v8.30.1": "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/{version}/gitleaks_{version_nov}_windows_x64.zip",
+          "binary": "gitleaks.exe",
+          "sha256": {
+            "v8.30.1": "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
+          }
+        }
+      }
+    },
+    {
+      "name": "trivy",
+      "version": "v0.77.0",
+      "description": "Escaneo de seguridad",
+      "default": true,
+      "smoke": [
+        "--version"
+      ],
+      "assets": {
+        "linux-amd64": {
+          "url": "https://github.com/aquasecurity/trivy/releases/download/{version}/trivy_{version_nov}_Linux-64bit.tar.gz",
+          "binary": "trivy",
+          "sha256": {
+            "v0.77.0": "c9504e6ff8184b91e8e7266c84ad8538f76347f1e5488e07cb083855883cd9a6"
+          }
+        },
+        "windows-amd64": {
+          "url": "https://github.com/aquasecurity/trivy/releases/download/{version}/trivy_{version_nov}_windows-64bit.zip",
+          "binary": "trivy.exe",
+          "sha256": {
+            "v0.77.0": "a9edb7f1fa8cc1617368dc9012a949448f37e0649f3995028bf15d0915115ceb"
+          }
+        }
+      }
+    }
+  ]
+}
