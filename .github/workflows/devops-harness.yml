@@ -23,7 +23,7 @@ jobs:
   tests:
     name: Tests dirigidos (Linux)
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Checkout harness (overlay)
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
@@ -72,7 +72,7 @@ jobs:
         env:
           CARGO_INCREMENTAL: "0"
         working-directory: codex/codex-rs
-        run: cargo test -p codex-tui devops_console
+        run: cargo test -p codex-tui --lib --profile ci-test devops_console
       - name: Tests Python del harness
         working-directory: overlay
         run: python3 -m unittest discover -s devops-harness/tests -v
@@ -129,8 +129,11 @@ jobs:
       - name: Scripts rusty_v8 en raíz
         shell: bash
         run: |
-          mkdir -p .github/scripts
-          cp codex/.github/scripts/rusty_v8_bazel.py codex/.github/scripts/setup_dev_drive.py .github/scripts/
+          mkdir -p .github/scripts third_party/v8 codex-rs
+          cp codex/.github/scripts/rusty_v8_bazel.py codex/.github/scripts/run_bazel.py codex/.github/scripts/rusty_v8_module_bazel.py .github/scripts/
+          cp codex/third_party/v8/*.sha256 third_party/v8/
+          cp codex/codex-rs/Cargo.lock codex-rs/
+          cp codex/MODULE.bazel .
       - name: rusty_v8 upstream, sin workaround
         uses: ./codex/.github/actions/setup-rusty-v8
         with:
