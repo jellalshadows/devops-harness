@@ -676,9 +676,11 @@ mod tests {
 
         // Tab -> Validación, Enter -> acción registrada, sin cerrar.
         let tab = KeyEvent::new(KeyCode::Tab, KeyModifiers::NONE);
-        overlay.record(overlay.console.handle_key(tab));
+        let action = overlay.console.handle_key(tab);
+        overlay.record(action);
         let enter = KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE);
-        overlay.record(overlay.console.handle_key(enter));
+        let action = overlay.console.handle_key(enter);
+        overlay.record(action);
         assert_eq!(
             overlay.last_action,
             Some(crate::devops_console::OpsAction::InspectCheck(
@@ -688,7 +690,8 @@ mod tests {
         assert!(!overlay.is_done);
 
         let esc = KeyEvent::new(KeyCode::Esc, KeyModifiers::NONE);
-        overlay.record(overlay.console.handle_key(esc));
+        let action = overlay.console.handle_key(esc);
+        overlay.record(action);
         assert!(overlay.is_done);
     }
 
