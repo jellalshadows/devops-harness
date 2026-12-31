@@ -1,0 +1,1 @@
+{"$schema":"https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json","packages":{".":{"changelog-path":"CHANGELOG.md","package-name":"devops-harness","release-type":"simple"}}}
