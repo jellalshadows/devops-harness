@@ -25,5 +25,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=$(gh release view --repo "${{ github.repository }}" --json tagName --jq .tagName)
+          tag="${{ steps.release.outputs.tag_name }}"
+          if [ -z "$tag" ]; then
+            tag=$(gh api "repos/${{ github.repository }}/releases" --jq '[.[] | select(.draft == true)][0].tag_name')
+          fi
+          test -n "$tag"
           gh workflow run devops-harness.yml --repo "${{ github.repository }}" -f release_tag="$tag"
