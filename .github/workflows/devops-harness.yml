@@ -263,3 +263,102 @@ jobs:
             C:\c\git
             codex/codex-rs/target
           key: devops-windows-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
+
+  build-macos:
+    name: Build macOS ${{ matrix.arch }}
+    needs: cambios
+    if: needs.cambios.outputs.rust == 'true'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-14
+            target: aarch64-apple-darwin
+            arch: arm64
+    steps:
+      - name: Checkout harness (overlay)
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          path: overlay
+          persist-credentials: false
+      - name: Checkout Codex upstream fijado
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          repository: openai/codex
+          ref: ${{ env.CODEX_UPSTREAM_SHA }}
+          path: codex
+          persist-credentials: false
+      - name: Aplicar overlay
+        shell: bash
+        run: |
+          cd overlay
+          find . -type f ! -path './.github/*' -print0 |
+            while IFS= read -r -d '' f; do
+              mkdir -p "../codex/$(dirname "$f")"
+              cp "$f" "../codex/$f"
+            done
+          echo "Overlay aplicado sobre $CODEX_UPSTREAM_SHA"
+      - uses: dtolnay/rust-toolchain@d124f86f28ff42855784ff3319f48ac182c248f8 # 1.99.1
+        with:
+          targets: ${{ matrix.target }}
+      - name: Caché de cargo (restore)
+        id: cache-macos
+        uses: actions/cache/restore@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            codex/codex-rs/target
+          key: devops-macos-${{ matrix.arch }}-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
+          restore-keys: devops-macos-${{ matrix.arch }}-
+      - name: Scripts rusty_v8 en raíz
+        shell: bash
+        run: |
+          mkdir -p .github/scripts third_party/v8 codex-rs
+          cp codex/.github/scripts/rusty_v8_bazel.py codex/.github/scripts/run_bazel.py codex/.github/scripts/rusty_v8_module_bazel.py .github/scripts/
+          cp codex/third_party/v8/*.sha256 third_party/v8/
+          cp codex/codex-rs/Cargo.lock codex-rs/
+          cp codex/MODULE.bazel .
+      - name: rusty_v8 upstream, sin workaround
+        uses: ./codex/.github/actions/setup-rusty-v8
+        with:
+          target: ${{ matrix.target }}
+      - name: Build binarios
+        shell: bash
+        env:
+          CARGO_BUILD_JOBS: "2"
+          CARGO_PROFILE_RELEASE_DEBUG: "0"
+          CARGO_PROFILE_RELEASE_SPLIT_DEBUGINFO: "off"
+        working-directory: codex/codex-rs
+        run: |
+          export STABLE_GIT_COMMIT="$CODEX_UPSTREAM_SHA"
+          cargo build --target ${{ matrix.target }} --release \
+            --bin codex --bin codex-code-mode-host
+      - name: Artefacto
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: harness-devops-macos-${{ matrix.arch }}
+          path: |
+            codex/codex-rs/target/${{ matrix.target }}/release/codex
+            codex/codex-rs/target/${{ matrix.target }}/release/codex-code-mode-host
+          if-no-files-found: error
+      - name: Binario adjunto a la release
+        if: inputs.release_tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          dir="codex/codex-rs/target/${{ matrix.target }}/release"
+          zip -j "harness-devops-macos-${{ matrix.arch }}.zip" "$dir/codex" "$dir/codex-code-mode-host"
+          gh release upload "${{ inputs.release_tag }}" "harness-devops-macos-${{ matrix.arch }}.zip" --clobber --repo "${{ github.repository }}"
+      - name: Caché de cargo (save)
+        if: always() && steps.cache-macos.outputs.cache-hit != 'true'
+        uses: actions/cache/save@668228422ae6a00e4ad889ee87cd7109ec5666a7 # v5.0.4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            codex/codex-rs/target
+          key: devops-macos-${{ matrix.arch }}-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
