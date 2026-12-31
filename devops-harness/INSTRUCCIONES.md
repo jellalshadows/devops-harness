@@ -7,3 +7,4 @@
 - Routing automático de modelos; Adrián nunca cambia de modelo.
 - PR: un tema, sin microcambios, revisor a ciegas con veredicto visual.
 - Memoria global única: buscar antes de repetir, guardar decisiones.
+- Antes de actuar: inyectar errores pasados parecidos (`errors.inject`). Al fallar: guardar fallo y arreglo (`errors.record_error`).
