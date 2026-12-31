@@ -362,3 +362,14 @@ jobs:
             ~/.cargo/git
             codex/codex-rs/target
           key: devops-macos-${{ matrix.arch }}-${{ hashFiles('codex/codex-rs/Cargo.lock') }}
+
+  publicar-release:
+    name: Publicar release con binarios
+    needs: [build-windows, build-macos]
+    if: inputs.release_tag != ''
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publicar draft (assets ya adjuntos)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release edit "${{ inputs.release_tag }}" --draft=false --latest --repo "${{ github.repository }}"
