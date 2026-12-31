@@ -209,7 +209,7 @@ jobs:
         shell: bash
         run: |
           mkdir -p .github/scripts third_party/v8 codex-rs
-          cp codex/.github/scripts/rusty_v8_bazel.py codex/.github/scripts/run_bazel.py codex/.github/scripts/setup-dev-drive.ps1 .github/scripts/
+          cp codex/.github/scripts/rusty_v8_bazel.py codex/.github/scripts/rusty_v8_module_bazel.py codex/.github/scripts/run_bazel.py codex/.github/scripts/setup-dev-drive.ps1 .github/scripts/
           cp codex/third_party/v8/*.sha256 third_party/v8/
           cp codex/codex-rs/Cargo.lock codex-rs/
           cp codex/MODULE.bazel .
