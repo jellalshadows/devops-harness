@@ -4,9 +4,10 @@
 Adrián nunca elige modelo: la API no acepta un modelo, lo decide la tarea.
 - Sin modelo: validación (lint, tests, comprobaciones deterministas).
 La cuenta de Adrián solo ofrece Astra y Luna (sin Terra ni Sol):
-- Luna (bajo): mecánico y resúmenes.
-- Astra (medio): trabajo diario.
-- Astra (alto): diseño, Terraform complejo, incidentes, verificador.
+- Luna (bajo): trabajo diario, mecánico y resúmenes. La TUI arranca en Luna:
+  Astra de diario quemaría el plan Plus de Adrián.
+- Astra (medio): solo cuando la tarea lo exige: diseño, Terraform complejo,
+  incidentes, verificador, revisión, o complejidad alta.
 - Astra (máximo): solo atasco o arquitectura, y con marca manual.
 - Escalado automático: cada 2 fallos de verificación, un nivel más.
   Llegar a Astra escalando vale sin marca: 2 fallos comprobados son el
@@ -27,18 +28,18 @@ ESFUERZO = {"sin_modelo": "ninguno", "luna": "bajo", "astra_medio": "medio",
 
 DEFAULT_CONFIG = {
     "escalate_after": 2,
-    "default": "astra_medio",
+    "default": "luna",
     "astra_kinds": ["atasco", "arquitectura"],
     "kinds": {
         "validacion": "sin_modelo", "lint": "sin_modelo",
         "tests": "sin_modelo", "comprobacion": "sin_modelo",
         "mecanico": "luna", "resumen": "luna", "formato": "luna",
-        "diario": "astra_medio", "codigo": "astra_medio",
-        "terraform": "astra_medio", "helm": "astra_medio",
-        "documentacion": "astra_medio",
-        "diseno": "astra_alto", "terraform_complejo": "astra_alto",
-        "incidente": "astra_alto", "verificador": "astra_alto",
-        "revision": "astra_alto",
+        "diario": "luna", "codigo": "luna",
+        "terraform": "luna", "helm": "luna",
+        "documentacion": "luna",
+        "diseno": "astra_medio", "terraform_complejo": "astra_medio",
+        "incidente": "astra_medio", "verificador": "astra_medio",
+        "revision": "astra_medio",
         "atasco": "astra_maximo", "arquitectura": "astra_maximo",
     },
 }
@@ -116,14 +117,14 @@ class Router:
         base = self.config["kinds"].get(kind, self.config["default"])
         reason = f"{kind} -> {base}"
         needs_mark = False
-        if _norm(complexity) in ("alta", "compleja", "complejo") and base == "astra_medio":
-            base, reason = "astra_alto", f"{kind} complejo -> astra alto"
+        if _norm(complexity) in ("alta", "compleja", "complejo") and base in ("luna", "astra_medio"):
+            base, reason = "astra_medio", f"{kind} complejo -> astra medio"
         if base == "astra_maximo" and kind in self.config["astra_kinds"] and not manual_mark:
-            base, needs_mark = "astra_alto", True
-            reason = f"{kind} sin marca manual: tope en astra alto, máximo exige marca"
+            base, needs_mark = "astra_medio", True
+            reason = f"{kind} sin marca manual: tope en astra medio, máximo exige marca"
         elif base == "astra_maximo" and kind not in self.config["astra_kinds"]:
-            base, needs_mark = "astra_alto", True
-            reason = f"{kind} no es atasco/arquitectura: máximo no, tope en astra alto"
+            base, needs_mark = "astra_medio", True
+            reason = f"{kind} no es atasco/arquitectura: máximo no, tope en astra medio"
         elif manual_mark and base != "astra_maximo":
             reason += "; marca manual ignorada (máximo solo atasco/arquitectura)"
 
