@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/jellalshadows/devops-harness/compare/devops-harness-v0.2.1...devops-harness-v0.3.0) (2027-01-01)
+
+
+### Features
+
+* **routing:** matriz Luna/Astra + effort por tarea ([920c7cf](https://github.com/jellalshadows/devops-harness/commit/920c7cf9935b72ed4f94b382c4cae8418cfade6f))
+* **setup:** primer arranque detecta Engram/Gentle del sistema y pregunta qué instalar ([2b2bbab](https://github.com/jellalshadows/devops-harness/commit/2b2bbab033ca39ba059b262691ae8f78a37fe261))
+
+
+### Bug Fixes
+
+* **config:** acceso completo en PC personal, aprobación solo ante irreversible ([12c1763](https://github.com/jellalshadows/devops-harness/commit/12c17637195f19f2ccab3e51a34846ba39f6d2ed))
+* **routing:** Luna por defecto, Astra solo cuando la tarea lo exige ([0137936](https://github.com/jellalshadows/devops-harness/commit/013793629f0b3e2d70e447fa88829cf5e00e73de))
+* **routing:** solo Astra y Luna en la cuenta, Astra diario esfuerzo bajo/medio ([53918df](https://github.com/jellalshadows/devops-harness/commit/53918df3ffc0b3697d0b2cf7b0f0e300d7391b52))
+
 ## [0.2.1](https://github.com/jellalshadows/devops-harness/compare/devops-harness-v0.2.0...devops-harness-v0.2.1) (2026-12-31)
 
 
