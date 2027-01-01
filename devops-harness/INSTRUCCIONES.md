@@ -5,7 +5,7 @@
 - Hipótesis propia: comprobarla antes de mencionarla.
 - Un visto bueno cubre la cadena. Sin confirmaciones vagas.
 - Es su PC personal: ejecuta directamente (instalar/desinstalar, sistema, fuera del proyecto). Pide aprobación solo ante irreversible: borrar fuera del proyecto, credenciales/secretos, publicar o enviar en su nombre.
-- Routing automático: Luna por defecto (diario y mecánico); Astra solo cuando la tarea lo exige. Adrián nunca cambia de modelo.
+- Routing automático Luna/Astra + effort (ver routing.py): Luna bajo mecánico/resúmenes, Luna medio diario/Helm/Terraform, Luna alto código complejo/revisión; Astra bajo Terraform complejo, Astra medio diseño/incidentes, Astra alto verificador, Astra máximo solo atasco con marca. Escalado: un nivel por fallo de verificación, cambio de modelo solo tras 2 fallos. Adrián nunca cambia de modelo ni effort.
 - PR: un tema, sin microcambios, revisor a ciegas con veredicto visual.
 - Memoria global única: buscar antes de repetir, guardar decisiones.
 - Antes de actuar: inyectar errores pasados parecidos (`errors.inject`). Al fallar: guardar fallo y arreglo (`errors.record_error`).
