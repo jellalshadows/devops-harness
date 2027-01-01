@@ -18,36 +18,36 @@ class TestRouting(unittest.TestCase):
             d = self.router.decide(kind=kind)
             self.assertEqual((d.model, d.effort), ("luna", "bajo"), kind)
 
-    def test_terra_medio_diario(self):
+    def test_astra_medio_diario(self):
         for kind in ("diario", "código", "helm", "terraform"):
             d = self.router.decide(kind=kind)
-            self.assertEqual((d.model, d.effort), ("terra", "medio"), kind)
-        self.assertEqual(self.router.decide(kind="terraform", complexity="compleja").model, "sol")
+            self.assertEqual((d.model, d.effort), ("astra", "medio"), kind)
+        d=self.router.decide(kind="terraform", complexity="compleja"); self.assertEqual((d.model,d.effort), ("astra","alto"))
 
-    def test_sol_alto_diseno_terraform_complejo_incidentes_verificador(self):
+    def test_astra_alto_diseno_terraform_complejo_incidentes_verificador(self):
         for kind in ("diseño", "terraform complejo", "incidente", "verificador"):
             d = self.router.decide(kind=kind)
-            self.assertEqual((d.model, d.effort), ("sol", "alto"), kind)
+            self.assertEqual((d.model, d.effort), ("astra", "alto"), kind)
 
-    def test_astra_solo_atasco_o_arquitectura_con_marca_manual(self):
+    def test_astra_maximo_solo_atasco_o_arquitectura_con_marca_manual(self):
         for kind in ("atasco", "arquitectura"):
             sin_marca = self.router.decide(kind=kind)
-            self.assertEqual(sin_marca.model, "sol", kind)
+            self.assertEqual((sin_marca.model, sin_marca.effort), ("astra", "alto"), kind)
             self.assertTrue(sin_marca.needs_manual_mark)
             con_marca = self.router.decide(kind=kind, manual_mark=True)
             self.assertEqual((con_marca.model, con_marca.effort), ("astra", "máximo"))
-        # Marca manual en tarea normal no compra Astra.
-        self.assertEqual(self.router.decide(kind="diario", manual_mark=True).model, "terra")
+        # Marca manual en tarea normal no compra esfuerzo máximo.
+        d=self.router.decide(kind="diario", manual_mark=True); self.assertEqual((d.model,d.effort), ("astra","medio"))
 
     def test_escalado_tras_dos_fallos_de_verificacion(self):
-        self.assertEqual(self.router.decide(kind="diario", verification_failures=1).model, "terra")
+        d=self.router.decide(kind="diario", verification_failures=1); self.assertEqual(d.effort, "medio")
         d = self.router.decide(kind="diario", verification_failures=2)
-        self.assertEqual(d.model, "sol")
+        self.assertEqual((d.model, d.effort), ("astra", "alto"))
         self.assertTrue(d.escalated)
-        self.assertEqual(self.router.decide(kind="mecánico", verification_failures=2).model, "terra")
-        # 2 fallos en Sol = atasco comprobado: escala a Astra sin marca.
-        self.assertEqual(self.router.decide(kind="incidente", verification_failures=2).model, "astra")
-        # Nunca por encima de Astra.
+        d=self.router.decide(kind="mecánico", verification_failures=2); self.assertEqual((d.model,d.effort), ("astra","medio"))
+        # 2 fallos en alto = atasco comprobado: escala a máximo sin marca.
+        d=self.router.decide(kind="incidente", verification_failures=2); self.assertEqual((d.model,d.effort), ("astra","máximo"))
+        # Nunca por encima de máximo.
         self.assertEqual(self.router.decide(kind="arquitectura", manual_mark=True,
                                             verification_failures=9).model, "astra")
 
@@ -57,15 +57,15 @@ class TestRouting(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.router.decide({"kind": "diario", "modelo": "astra"})
         d = self.router.decide({"tipo": "incidente", "fallos_verificacion": 0})
-        self.assertEqual(d.model, "sol")
+        self.assertEqual((d.model,d.effort), ("astra","alto"))
 
     def test_config_reutilizable(self):
         router = routing.Router({"escalate_after": 3, "kinds": {"diario": "luna"}})
         self.assertEqual(router.decide(kind="diario").model, "luna")
         self.assertEqual(router.decide(kind="diario", verification_failures=2).model, "luna")
-        self.assertEqual(router.decide(kind="diario", verification_failures=3).model, "terra")
+        d=router.decide(kind="diario", verification_failures=3); self.assertEqual((d.model,d.effort), ("astra","medio"))
         # La config por defecto no queda contaminada.
-        self.assertEqual(routing.Router().decide(kind="diario").model, "terra")
+        self.assertEqual(routing.Router().decide(kind="diario").model, "astra")
         with self.assertRaises(ValueError):
             routing.Router({"kinds": {"diario": "inventado"}})
 

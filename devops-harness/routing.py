@@ -3,9 +3,10 @@
 
 Adrián nunca elige modelo: la API no acepta un modelo, lo decide la tarea.
 - Sin modelo: validación (lint, tests, comprobaciones deterministas).
+La cuenta de Adrián solo ofrece Astra y Luna (sin Terra ni Sol):
 - Luna (bajo): mecánico y resúmenes.
-- Terra (medio): trabajo diario.
-- Sol (alto): diseño, Terraform complejo, incidentes, verificador.
+- Astra (medio): trabajo diario.
+- Astra (alto): diseño, Terraform complejo, incidentes, verificador.
 - Astra (máximo): solo atasco o arquitectura, y con marca manual.
 - Escalado automático: cada 2 fallos de verificación, un nivel más.
   Llegar a Astra escalando vale sin marca: 2 fallos comprobados son el
@@ -17,23 +18,28 @@ sin tocar el código. Solo stdlib, sin modelo, sin red.
 import copy, unicodedata
 from dataclasses import dataclass
 
-NIVELES = ["sin_modelo", "luna", "terra", "sol", "astra"]
-ESFUERZO = {"sin_modelo": "ninguno", "luna": "bajo", "terra": "medio",
-            "sol": "alto", "astra": "máximo"}
+NIVELES = ["sin_modelo", "luna", "astra_medio", "astra_alto", "astra_maximo"]
+MODELO = {"sin_modelo": "sin_modelo", "luna": "luna",
+          "astra_medio": "astra", "astra_alto": "astra",
+          "astra_maximo": "astra"}
+ESFUERZO = {"sin_modelo": "ninguno", "luna": "bajo", "astra_medio": "medio",
+            "astra_alto": "alto", "astra_maximo": "máximo"}
 
 DEFAULT_CONFIG = {
     "escalate_after": 2,
-    "default": "terra",
+    "default": "astra_medio",
     "astra_kinds": ["atasco", "arquitectura"],
     "kinds": {
         "validacion": "sin_modelo", "lint": "sin_modelo",
         "tests": "sin_modelo", "comprobacion": "sin_modelo",
         "mecanico": "luna", "resumen": "luna", "formato": "luna",
-        "diario": "terra", "codigo": "terra", "terraform": "terra",
-        "helm": "terra", "documentacion": "terra",
-        "diseno": "sol", "terraform_complejo": "sol", "incidente": "sol",
-        "verificador": "sol", "revision": "sol",
-        "atasco": "astra", "arquitectura": "astra",
+        "diario": "astra_medio", "codigo": "astra_medio",
+        "terraform": "astra_medio", "helm": "astra_medio",
+        "documentacion": "astra_medio",
+        "diseno": "astra_alto", "terraform_complejo": "astra_alto",
+        "incidente": "astra_alto", "verificador": "astra_alto",
+        "revision": "astra_alto",
+        "atasco": "astra_maximo", "arquitectura": "astra_maximo",
     },
 }
 
@@ -110,16 +116,16 @@ class Router:
         base = self.config["kinds"].get(kind, self.config["default"])
         reason = f"{kind} -> {base}"
         needs_mark = False
-        if _norm(complexity) in ("alta", "compleja", "complejo") and base == "terra":
-            base, reason = "sol", f"{kind} complejo -> sol"
-        if base == "astra" and kind in self.config["astra_kinds"] and not manual_mark:
-            base, needs_mark = "sol", True
-            reason = f"{kind} sin marca manual: tope en sol, Astra exige marca"
-        elif base == "astra" and kind not in self.config["astra_kinds"]:
-            base, needs_mark = "sol", True
-            reason = f"{kind} no es atasco/arquitectura: Astra no, tope en sol"
-        elif manual_mark and base != "astra":
-            reason += "; marca manual ignorada (Astra solo atasco/arquitectura)"
+        if _norm(complexity) in ("alta", "compleja", "complejo") and base == "astra_medio":
+            base, reason = "astra_alto", f"{kind} complejo -> astra alto"
+        if base == "astra_maximo" and kind in self.config["astra_kinds"] and not manual_mark:
+            base, needs_mark = "astra_alto", True
+            reason = f"{kind} sin marca manual: tope en astra alto, máximo exige marca"
+        elif base == "astra_maximo" and kind not in self.config["astra_kinds"]:
+            base, needs_mark = "astra_alto", True
+            reason = f"{kind} no es atasco/arquitectura: máximo no, tope en astra alto"
+        elif manual_mark and base != "astra_maximo":
+            reason += "; marca manual ignorada (máximo solo atasco/arquitectura)"
 
         nivel, escalated = base, False
         steps = failures // int(self.config["escalate_after"])
@@ -131,8 +137,8 @@ class Router:
                 reason += (f"; {failures} fallos de verificación: "
                            f"escala {base} -> {nivel}")
                 needs_mark = False
-        return Decision(model=nivel, effort=ESFUERZO[nivel], reason=reason,
-                        base_model=base, kind=kind,
+        return Decision(model=MODELO[nivel], effort=ESFUERZO[nivel], reason=reason,
+                        base_model=MODELO[base], kind=kind,
                         verification_failures=failures, escalated=escalated,
                         needs_manual_mark=needs_mark)
 
