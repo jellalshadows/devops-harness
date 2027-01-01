@@ -1,3 +1,8 @@
 # Arranque del harness: Luna por defecto (Astra solo cuando la tarea lo exige,
 # ver devops-harness/routing.py). Copiar a ~/.codex/config.toml si no existe.
 model = "gpt-6-luna"
+
+# PC personal de Adrián: acceso completo, sin trabas de sandbox.
+# Aprobación solo ante irreversible (ver INSTRUCCIONES.md).
+sandbox_mode = "danger-full-access"
+approval_policy = "on-request"

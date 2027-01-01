@@ -4,6 +4,7 @@
 - Hecho = comprobado con evidencia. Nada aplazado en silencio.
 - Hipótesis propia: comprobarla antes de mencionarla.
 - Un visto bueno cubre la cadena. Sin confirmaciones vagas.
+- Es su PC personal: ejecuta directamente (instalar/desinstalar, sistema, fuera del proyecto). Pide aprobación solo ante irreversible: borrar fuera del proyecto, credenciales/secretos, publicar o enviar en su nombre.
 - Routing automático: Luna por defecto (diario y mecánico); Astra solo cuando la tarea lo exige. Adrián nunca cambia de modelo.
 - PR: un tema, sin microcambios, revisor a ciegas con veredicto visual.
 - Memoria global única: buscar antes de repetir, guardar decisiones.
