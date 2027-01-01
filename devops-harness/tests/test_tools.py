@@ -50,5 +50,23 @@ class TestTools(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertTrue(r["breaking"])
 
+    def test_setup_reuses_system_binary_without_reinstall(self):
+        td = Path(self.td.name)
+        bindir = Path(tempfile.mkdtemp()) / "sysbin"; bindir.mkdir()
+        fake = bindir / "fake"; fake.write_text("#!/bin/sh\necho sys\n"); fake.chmod(0o755)
+        os.environ["PATH"] = str(bindir) + os.pathsep + os.environ["PATH"]
+        manifest = {"components": [COMP]}
+        res = tools.setup(manifest, {"fake": True}, ask=lambda _: "", yes=False)
+        self.assertEqual(res[0]["source"], "system")
+        cur = json.loads((td / "tools/fake/current.json").read_text())
+        self.assertEqual(cur["binary"], str(fake))
+        self.assertTrue(tools.doctor(manifest, {"fake": True})[0]["ok"])
+
+    def test_setup_asks_and_skips_unselected_missing(self):
+        manifest = {"components": [dict(COMP, name="nope-tool-xyz",
+                     assets={tools.platform_key(): {"url": "file:///none", "binary": "nope-tool-xyz", "sha256": {}}})]}
+        res = tools.setup(manifest, {"nope-tool-xyz": True}, ask=lambda _: "1", yes=False)
+        self.assertEqual(res, [])
+
 if __name__ == "__main__":
     unittest.main()

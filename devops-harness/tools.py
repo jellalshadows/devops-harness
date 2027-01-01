@@ -149,14 +149,72 @@ def rollback(comp: dict, previous: dict | None, backup: Path | None, reason: str
                 "version": previous["version"], "error": reason}
     return {"name": comp["name"], "ok": False, "rolled_back": False, "error": reason}
 
+def detect_system(comp: dict) -> str | None:
+    """Binario ya instalado en el sistema (PATH), si existe. Se reutiliza
+    tal cual: no se reinstala ni se toca su config/memoria."""
+    names = {comp["name"]}
+    for asset in comp.get("assets", {}).values():
+        b = asset.get("binary", "")
+        names.add(b[:-4] if b.endswith(".exe") else b)
+    for n in sorted(names):
+        found = shutil.which(n)
+        if found and Path(found).resolve() != Path(sys.argv[0]).resolve():
+            # No contar como "del sistema" lo instalado por el harness.
+            try:
+                Path(found).resolve().relative_to(home().resolve())
+                continue
+            except ValueError:
+                return found
+    return None
+
+def adopt_system(comp: dict, binary: str) -> dict:
+    """Registra el binario del sistema como el del harness, sin copiarlo."""
+    link = home() / "tools" / comp["name"] / "current.json"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    data = {"version": "system", "binary": binary, "source": "system"}
+    link.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    return {"name": comp["name"], "ok": True, "source": "system", "binary": binary}
+
+def setup(manifest: dict, sel: dict, ask=input, yes: bool = False) -> list:
+    """Primer arranque: detecta lo ya instalado y lo reutiliza; de lo que
+    falta pregunta qué instalar (por defecto todo, nada de trabajo)."""
+    results, missing = [], []
+    for comp in manifest["components"]:
+        if not sel.get(comp["name"], False):
+            continue
+        link = home() / "tools" / comp["name"] / "current.json"
+        if link.exists():
+            results.append({"name": comp["name"], "ok": True, "source": "harness"})
+            continue
+        found = detect_system(comp)
+        if found:
+            results.append(adopt_system(comp, found))
+        else:
+            missing.append(comp)
+    if missing and not yes:
+        print("Faltan por instalar (Enter = todo):")
+        for i, c in enumerate(missing, 1):
+            print(f"  {i}. [x] {c['name']} {c['version']} - {c.get('description','')}")
+        answer = ask("Numeros a NO instalar, separados por comas: ").strip()
+        skip = {int(x) for x in answer.replace(",", " ").split() if x.isdigit()}
+        missing = [c for i, c in enumerate(missing, 1) if i not in skip]
+    for comp in missing:
+        results.append(install_component(comp, yes=yes))
+    save_selection(sel)
+    return results
+
 def doctor(manifest: dict, sel: dict) -> list:
     rows = []
     for comp in manifest["components"]:
         link = home() / "tools" / comp["name"] / "current.json"
-        installed = json.loads(link.read_text(encoding="utf-8"))["version"] if link.exists() else None
+        cur = json.loads(link.read_text(encoding="utf-8")) if link.exists() else {}
+        installed = cur.get("version")
+        system = detect_system(comp) if not installed else None
         rows.append({"name": comp["name"], "selected": sel.get(comp["name"], False),
                      "pinned": comp["version"], "installed": installed,
-                     "ok": installed == comp["version"]})
+                     "source": cur.get("source", "harness" if installed else None),
+                     "system": system,
+                     "ok": installed in (comp["version"], "system") or bool(system)})
     return rows
 
 def main() -> int:
@@ -164,6 +222,7 @@ def main() -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     sub.add_parser("doctor")
+    p = sub.add_parser("setup"); p.add_argument("--yes", action="store_true")
     p = sub.add_parser("install"); p.add_argument("names", nargs="*"); p.add_argument("--yes", action="store_true")
     p = sub.add_parser("select"); p.add_argument("name"); p.add_argument("state", choices=["on", "off"])
     args = ap.parse_args()
@@ -171,15 +230,22 @@ def main() -> int:
     sel = load_selection(manifest)
     if args.cmd == "list":
         for c in manifest["components"]:
-            print(f"{'[x]' if sel[c['name']] else '[ ]'} {c['name']} {c['version']} - {c['description']}")
+            print(f"{'[x]' if sel[c['name']] else '[ ]'} {c['name']} {c['version']} - {c.get('description','')}")
         return 0
     if args.cmd == "doctor":
         bad = 0
         for r in doctor(manifest, sel):
             mark = "OK " if r["ok"] else ("-- " if not r["selected"] else "FALTA")
-            print(f"{mark} {r['name']}: instalado={r['installed']} fijado={r['pinned']}")
+            extra = f" sistema={r['system']}" if r.get("system") else ""
+            print(f"{mark} {r['name']}: instalado={r['installed']} fijado={r['pinned']}{extra}")
             bad += 0 if (r["ok"] or not r["selected"]) else 1
         return 1 if bad else 0
+    if args.cmd == "setup":
+        rc = 0
+        for res in setup(manifest, sel, yes=args.yes):
+            print(json.dumps(res, ensure_ascii=False))
+            rc = rc or (0 if res["ok"] else 1)
+        return rc
     if args.cmd == "select":
         sel[args.name] = args.state == "on"
         save_selection(sel)

@@ -285,6 +285,8 @@ if (Test-Path -LiteralPath $selectionPath) {
 foreach ($n in $includeNames) { $selection[$n] = $true }
 foreach ($n in $excludeNames) { $selection[$n] = $false }
 
+$firstRun = -not (Test-Path -LiteralPath $selectionPath)
+if ($firstRun -and -not $Yes -and -not $List -and -not $DryRun) { $Interactive = $true }
 if ($Interactive -and -not $List) {
     while ($true) {
         Write-Host 'Componentes (todo marcado salvo trabajo):'
@@ -324,6 +326,30 @@ foreach ($comp in $components) {
     }
     if (-not $selection[$comp.name]) {
         $entry.Action = 'excluido'
+        $plan += $entry
+        continue
+    }
+    # Ya instalado en el sistema (p. ej. Engram/Gentle-AI de Adrián): se
+    # reutiliza tal cual, sin reinstalar ni tocar su config/memoria.
+    $sysNames = @($comp.name)
+    $assetsAll = Get-Prop $comp 'assets'
+    if ($assetsAll) {
+        foreach ($prop in $assetsAll.PSObject.Properties) {
+            $b = Get-Prop $prop.Value 'binary'
+            if ($b) { $sysNames += ($b -replace '\.exe$', '') }
+        }
+    }
+    $sysCmd = $null
+    foreach ($n in ($sysNames | Select-Object -Unique)) {
+        $found = Get-Command $n -ErrorAction SilentlyContinue
+        if ($found -and $found.Source -and ($found.Source -notlike "$InstallRoot*")) {
+            $sysCmd = $found; break
+        }
+    }
+    $currentCheck = Join-Path $InstallRoot "tools\$($comp.name)\current.json"
+    if ($sysCmd -and -not (Test-Path -LiteralPath $currentCheck)) {
+        $entry.Action = 'sistema'
+        $entry.Binary = $sysCmd.Source
         $plan += $entry
         continue
     }
@@ -429,6 +455,7 @@ function Show-Plan {
             'excluido'     { Write-Host "[ ] $($entry.Name) $($entry.Version): excluido, no se descarga" }
             'sin-binario'  { Write-Host "[x] $($entry.Name) $($entry.Version): sin binario Windows oficial en el manifiesto; via marcada: go install (docs-windows.md). No se descarga nada" }
             'ya-instalado' { Write-Host "[x] $($entry.Name) $($entry.Version): ya instalado" }
+            'sistema'      { Write-Host "[x] $($entry.Name): ya en tu sistema ($($entry.Binary)), se reutiliza sin tocarlo" }
             'instalar'     { Write-Host "[x] $($entry.Name) $($entry.Version): instalar" }
             'actualizar'   {
                 $prev = Get-Prop $entry.Previous 'version'
@@ -463,7 +490,8 @@ if (Test-Path -LiteralPath $selectionPath) {
     if ($existingText -eq $selectionText) { $selectionChanged = $false }
 }
 $toInstall = @($plan | Where-Object { $_.Action -in @('instalar', 'actualizar') })
-$needsWrite = ($toInstall.Count -gt 0) -or $selectionChanged
+$systemEntries = @($plan | Where-Object { $_.Action -eq 'sistema' })
+$needsWrite = ($toInstall.Count -gt 0) -or ($systemEntries.Count -gt 0) -or $selectionChanged
 
 if ($DryRun) {
     Show-Plan
@@ -612,6 +640,13 @@ foreach ($entry in $toInstall) {
     }
 }
 
+foreach ($entry in $systemEntries) {
+    $toolDir = Join-Path $InstallRoot "tools\$($entry.Name)"
+    New-Item -ItemType Directory -Force -Path $toolDir | Out-Null
+    $currentObj = [ordered]@{ version = 'system'; binary = $entry.Binary; source = 'system' }
+    Write-Utf8NoBom -Path (Join-Path $toolDir 'current.json') -Text (ConvertTo-JsonText $currentObj)
+    Write-Host "OK $($entry.Name): reutilizado del sistema, sin reinstalar"
+}
 if ($selectionChanged) {
     Write-Utf8NoBom -Path $selectionPath -Text $selectionText
 }

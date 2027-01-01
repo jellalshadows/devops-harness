@@ -9,3 +9,4 @@
 - PR: un tema, sin microcambios, revisor a ciegas con veredicto visual.
 - Memoria global única: buscar antes de repetir, guardar decisiones.
 - Antes de actuar: inyectar errores pasados parecidos (`errors.inject`). Al fallar: guardar fallo y arreglo (`errors.record_error`).
+- Primer arranque (sin `~/.codex-harness/selection.json`): antes de trabajar, ejecuta el setup (`installer/install.ps1` en Windows, `tools.py setup` en el resto). Detecta lo ya instalado (Engram, Gentle-AI…) y lo reutiliza sin reinstalar ni pisar config/memoria; de lo que falta pregunta qué instalar, por defecto todo, nada del trabajo.
