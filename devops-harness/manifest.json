@@ -22,6 +22,11 @@
           "sha256": {
             "v3.9.0": "0501c0cb652da3db99ce29ca4064651641e1b8e58473f7aaab95bdf1bcad9765"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/Gentleman-Programming/engram/releases/download/{version}/engram_{version_nov}_darwin_arm64.tar.gz",
+          "binary": "engram",
+          "checksums_url": "https://github.com/Gentleman-Programming/engram/releases/download/{version}/checksums.txt"
         }
       }
     },
@@ -40,6 +45,11 @@
           "sha256": {
             "v5.4.0": "9130fcb2cc74e7b1e837edcbfe5f02783b2a3491641953765cb2e3a3e6f827b9"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/Gentleman-Programming/gentle-ai/releases/download/{version}/gentle-ai_{version_nov}_darwin_arm64.tar.gz",
+          "binary": "gentle-ai",
+          "checksums_url": "https://github.com/Gentleman-Programming/gentle-ai/releases/download/{version}/checksums.txt"
         }
       }
     },
@@ -64,6 +74,14 @@
           "binary": "helm.exe",
           "sha256": {
             "v4.3.3": "ba71dfd72058f833fdbda342c8679afe934e5685b453c8adb5eea32ed56b8d18"
+          }
+        },
+        "darwin-arm64": {
+          "url": "https://get.helm.sh/helm-{version}-darwin-arm64.tar.gz",
+          "binary": "helm",
+          "checksums_url": "https://get.helm.sh/helm-{version}-darwin-arm64.tar.gz.sha256sum",
+          "sha256": {
+            "v4.3.3": "f9159afca8952e25e7fd4f9b74b07cb402b11a6c38c5366f930cfd2ef27f5462"
           }
         }
       }
@@ -91,6 +109,11 @@
           "sha256": {
             "v1.38.0": "c3e0e4e867cb37aa0e84cb40d7a371701381d9d456798d5fa723dc3b440fbd63"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://dl.k8s.io/release/{version}/bin/darwin/arm64/kubectl",
+          "binary": "kubectl",
+          "checksums_url": "https://dl.k8s.io/release/{version}/bin/darwin/arm64/kubectl.sha256"
         }
       }
     },
@@ -116,6 +139,11 @@
           "sha256": {
             "1.17.3": "21755094fca331f6e29c07f8cb43fbf2827416ed35798eea32fcf6dade10b1b9"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_darwin_arm64.zip",
+          "binary": "terraform",
+          "checksums_url": "https://releases.hashicorp.com/terraform/{version}/terraform_{version}_SHA256SUMS"
         }
       }
     },
@@ -141,6 +169,11 @@
           "sha256": {
             "1.4.1": "1783262cd00ed02b8c3e660ce247362ed2399901704e75103981e6efb37077c1"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_darwin_arm64.zip",
+          "binary": "terraform-mcp-server",
+          "checksums_url": "https://releases.hashicorp.com/terraform-mcp-server/{version}/terraform-mcp-server_{version}_SHA256SUMS"
         }
       }
     },
@@ -166,6 +199,11 @@
           "sha256": {
             "v2.108.0": "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/cli/cli/releases/download/{version}/gh_{version_nov}_macOS_arm64.zip",
+          "binary": "gh",
+          "checksums_url": "https://github.com/cli/cli/releases/download/{version}/gh_{version_nov}_checksums.txt"
         }
       }
     },
@@ -191,6 +229,11 @@
           "sha256": {
             "v0.8.0": "e3f56102bcf4f50b034a567e2482a1c5330799983ddd655952310211aef73d93"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/yannh/kubeconform/releases/download/{version}/kubeconform-darwin-arm64.tar.gz",
+          "binary": "kubeconform",
+          "checksums_url": "https://github.com/yannh/kubeconform/releases/download/{version}/CHECKSUMS"
         }
       }
     },
@@ -216,6 +259,11 @@
           "sha256": {
             "v1.7.12": "6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/rhysd/actionlint/releases/download/{version}/actionlint_{version_nov}_darwin_arm64.tar.gz",
+          "binary": "actionlint",
+          "checksums_url": "https://github.com/rhysd/actionlint/releases/download/{version}/actionlint_{version_nov}_checksums.txt"
         }
       }
     },
@@ -241,6 +289,11 @@
           "sha256": {
             "v8.30.1": "d29144deff3a68aa93ced33dddf84b7fdc26070add4aa0f4513094c8332afc4e"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/gitleaks/gitleaks/releases/download/{version}/gitleaks_{version_nov}_darwin_arm64.tar.gz",
+          "binary": "gitleaks",
+          "checksums_url": "https://github.com/gitleaks/gitleaks/releases/download/{version}/gitleaks_{version_nov}_checksums.txt"
         }
       }
     },
@@ -266,6 +319,11 @@
           "sha256": {
             "v0.77.0": "a9edb7f1fa8cc1617368dc9012a949448f37e0649f3995028bf15d0915115ceb"
           }
+        },
+        "darwin-arm64": {
+          "url": "https://github.com/aquasecurity/trivy/releases/download/{version}/trivy_{version_nov}_macOS-ARM64.tar.gz",
+          "binary": "trivy",
+          "checksums_url": "https://github.com/aquasecurity/trivy/releases/download/{version}/trivy_{version_nov}_checksums.txt"
         }
       }
     }

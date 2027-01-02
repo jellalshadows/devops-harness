@@ -5,7 +5,7 @@ Instala binarios oficiales en carpeta propia, verifica hash, actualiza con
 backup previo, prueba de humo y rollback automatico si algo falla.
 Sin admin, sin tocar el PATH global. Solo stdlib.
 """
-import argparse, hashlib, json, os, platform, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
+import argparse, hashlib, json, os, platform, re, shutil, subprocess, sys, tarfile, tempfile, urllib.request, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -75,6 +75,34 @@ def smoke(binary_path: Path, args: list) -> bool:
     except Exception:
         return False
 
+def fetch_expected_sha(asset: dict, version: str, filename: str) -> str | None:
+    """Hash del fichero de checksums oficial del asset (checksums_url),
+    cuando el manifiesto no fija sha256 para esa version/plataforma."""
+    template = asset.get("checksums_url")
+    if not template:
+        return None
+    url = template.replace("{version}", version).replace("{version_nov}", version.lstrip("v"))
+    try:
+        if url.startswith("file://"):
+            text = Path(url[7:]).read_text(encoding="utf-8")
+        else:
+            req = urllib.request.Request(url, headers={"User-Agent": "devops-harness"})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                text = resp.read().decode("utf-8")
+    except Exception:
+        return None
+    for line in text.splitlines():
+        m = re.search(r"\b([0-9a-fA-F]{64})\b", line)
+        if m and filename in line:
+            return m.group(1).lower()
+    lines = [l for l in text.strip().splitlines() if l.strip()]
+    if len(lines) == 1:
+        m = re.search(r"\b([0-9a-fA-F]{64})\b", lines[0])
+        if m:
+            return m.group(1).lower()
+    return None
+
+
 def install_component(comp: dict, version: str | None = None, url: str | None = None,
                       expected_sha: str | None = None, yes: bool = False) -> dict:
     """Instala o actualiza un componente. Devuelve resultado con evidencia."""
@@ -110,10 +138,19 @@ def install_component(comp: dict, version: str | None = None, url: str | None = 
 
     with tempfile.TemporaryDirectory() as td:
         archive = Path(td) / Path(url.split("?")[0]).name
-        if url.startswith("file://"):
-            shutil.copy2(url[7:], archive)
-        else:
-            urllib.request.urlretrieve(url, archive)
+        try:
+            if url.startswith("file://"):
+                shutil.copy2(url[7:], archive)
+            else:
+                urllib.request.urlretrieve(url, archive)
+        except Exception as e:
+            return {"name": comp["name"], "ok": False,
+                    "error": f"descarga fallida de {url}: {e}"}
+        if not expected_sha:
+            expected_sha = fetch_expected_sha(asset, version, archive.name)
+            if not expected_sha and asset.get("checksums_url"):
+                return {"name": comp["name"], "ok": False,
+                        "error": "no se pudo verificar contra el checksums oficial; no se instala"}
         digest = sha256(archive)
         if expected_sha and digest != expected_sha:
             return {"name": comp["name"], "ok": False,

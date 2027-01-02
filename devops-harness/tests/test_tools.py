@@ -68,5 +68,30 @@ class TestTools(unittest.TestCase):
         res = tools.setup(manifest, {"nope-tool-xyz": True}, ask=lambda _: "1", yes=False)
         self.assertEqual(res, [])
 
+    def test_checksums_url_verifies_and_fails_closed(self):
+        td = Path(self.td.name)
+        good = make_pkg(td, "fake", "#!/bin/sh\necho 1.0.0\n")
+        checks = td / "checksums.txt"
+        checks.write_text(f"{tools.sha256(good)}  {good.name}\n")
+        comp = {"name": "fake", "version": "1.0.0", "smoke": ["--version"],
+                "assets": {tools.platform_key(): {
+                    "url": f"file://{good}", "binary": "fake", "sha256": {},
+                    "checksums_url": f"file://{checks}"}}}
+        r = tools.install_component(comp)
+        self.assertTrue(r["ok"], r); self.assertTrue(r["hash_verified"])
+        checks.write_text(f"{'0'*64}  {good.name}\n")
+        r = tools.install_component(comp, version="1.1.0")
+        self.assertFalse(r["ok"]); self.assertIn("hash", r["error"])
+        comp["assets"][tools.platform_key()]["checksums_url"] = "file:///no-existe"
+        r = tools.install_component(comp, version="1.2.0")
+        self.assertFalse(r["ok"]); self.assertIn("checksums", r["error"])
+
+    def test_download_failure_is_reported_not_raised(self):
+        comp = {"name": "fake", "version": "9.9.9", "smoke": ["--version"],
+                "assets": {tools.platform_key(): {
+                    "url": "file:///no-existe.zip", "binary": "fake", "sha256": {}}}}
+        r = tools.install_component(comp)
+        self.assertFalse(r["ok"]); self.assertIn("descarga", r["error"])
+
 if __name__ == "__main__":
     unittest.main()
