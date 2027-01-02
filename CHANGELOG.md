@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/jellalshadows/devops-harness/compare/devops-harness-v0.3.0...devops-harness-v0.4.0) (2027-01-02)
+
+
+### Features
+
+* **actualizacion:** instalador dentro del zip y auto-actualizacion con backup y rollback ([bbd39cd](https://github.com/jellalshadows/devops-harness/commit/bbd39cd51c4b09a2f069e00608d2e47cf55a3941))
+
+
+### Bug Fixes
+
+* **zip:** payload completo en package_zip (routing/errors/tasks/prs + ci/primer_arranque) para primer arranque ([ebe2547](https://github.com/jellalshadows/devops-harness/commit/ebe25477962bcae948dd8fb2f06b7c4583ed6235))
+
 ## [0.3.0](https://github.com/jellalshadows/devops-harness/compare/devops-harness-v0.2.1...devops-harness-v0.3.0) (2027-01-01)
 
 
