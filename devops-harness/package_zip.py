@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parent  # devops-harness/
 # __pycache__: el zip es para instalar, no para desarrollar.
 PAYLOAD = [
     "manifest.json", "tools.py", "selfupdate.py", "config.toml",
+    "routing.py", "errors.py", "tasks.py", "prs.py",
+    "ci/primer_arranque.py",
     "INSTRUCCIONES.md", "docs-actualizacion.md", "docs-windows.md",
     "installer/install.ps1", "installer/instalar.ps1",
     "installer/actualizar.ps1", "installer/instalar.sh",
